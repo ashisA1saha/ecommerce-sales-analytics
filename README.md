@@ -39,8 +39,7 @@ These come from `python src/analytics.py` and `database/analysis_queries.sql`; r
 ![Customer Behaviour: KPIs, cancellation rate by month and customers by number of orders](docs/Screenshot/customer-behaviour1.png)
 ![Customer Behaviour: monthly table](docs/Screenshot/customer-behaviour2.png)
 
-### Power BI
-*Screenshot to be added (`docs/Screenshot/powerbi.png`) after building the report from `powerbi/POWERBI_GUIDE.md`.*
+
 
 ## Features
 
