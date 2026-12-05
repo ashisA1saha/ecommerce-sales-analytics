@@ -1,0 +1,178 @@
+// =====================================================================
+// DAX for the E-Commerce Sales Analytics report
+// =====================================================================
+// How to use: in Power BI Desktop, Modeling > New measure (or New column /
+// New table where the heading says so), paste ONE block at a time.
+// Tables and columns match database/schema.sql exactly:
+//   customers   (customer_id, customer_name, email, city, registration_date)
+//   categories  (category_id, category_name)
+//   products    (product_id, product_name, category_id, price, cost_price, stock_quantity)
+//   orders      (order_id, customer_id, order_date, order_status)
+//   order_items (order_item_id, order_id, product_id, quantity, unit_price)
+//
+// Definitions (same as the Streamlit dashboard and database/analysis_queries.sql)
+//   Revenue = quantity * unit_price                   (price charged at order time)
+//   Profit  = quantity * (unit_price - cost_price)
+//   Repeat-customer rate = customers with 2+ Delivered orders / customers with 1+
+//   Cancellation rate    = Cancelled orders / all orders (ignores the status slicer)
+//
+// Store measures in a table called "_Measures" (Home > Enter data, one empty
+// column, then delete the column) so they are easy to find. Optional.
+// =====================================================================
+
+
+// ---------------------------------------------------------------------
+// 1. NEW TABLE: Dates   (Modeling > New table)
+// ---------------------------------------------------------------------
+Dates =
+ADDCOLUMNS (
+    CALENDAR (
+        DATE ( YEAR ( MIN ( orders[order_date] ) ), 1, 1 ),
+        DATE ( YEAR ( MAX ( orders[order_date] ) ), 12, 31 )
+    ),
+    "Year", YEAR ( [Date] ),
+    "Month Number", MONTH ( [Date] ),
+    "Month", FORMAT ( [Date], "MMM" ),
+    "Year-Month", FORMAT ( [Date], "YYYY-MM" )
+)
+// Then: select the Dates table > Table tools > Mark as date table (column Date).
+// Select column Month > Column tools > Sort by column > Month Number.
+
+
+// ---------------------------------------------------------------------
+// 2. NEW COLUMNS on the customers table (Modeling > New column)
+// ---------------------------------------------------------------------
+Delivered Orders =
+CALCULATE ( COUNTROWS ( orders ), orders[order_status] = "Delivered" )
+
+Order Group =
+SWITCH (
+    TRUE (),
+    customers[Delivered Orders] >= 3, "3 or more",
+    customers[Delivered Orders] = 2, "2 orders",
+    customers[Delivered Orders] = 1, "1 order",
+    "No delivered orders"
+)
+
+First Delivered Order =
+CALCULATE ( MIN ( orders[order_date] ), orders[order_status] = "Delivered" )
+
+
+// ---------------------------------------------------------------------
+// 3. CORE MEASURES
+// ---------------------------------------------------------------------
+Revenue =
+SUMX ( order_items, order_items[quantity] * order_items[unit_price] )
+
+Cost of Goods =
+SUMX (
+    order_items,
+    order_items[quantity] * RELATED ( products[cost_price] )
+)
+
+Profit = [Revenue] - [Cost of Goods]
+
+Margin % = DIVIDE ( [Profit], [Revenue] )
+
+// Orders are counted from order_items so the Category slicer also narrows them,
+// exactly like the SQL joins do.
+Orders = DISTINCTCOUNT ( order_items[order_id] )
+
+Average Order Value = DIVIDE ( [Revenue], [Orders] )
+
+Units Sold = SUM ( order_items[quantity] )
+
+Products Sold = DISTINCTCOUNT ( order_items[product_id] )
+
+Customers With Orders =
+SUMX (
+    VALUES ( customers[customer_id] ),
+    IF ( CALCULATE ( COUNTROWS ( order_items ) ) > 0, 1, 0 )
+)
+
+
+// ---------------------------------------------------------------------
+// 4. CANCELLATION RATE (ignores the Order status slicer on purpose)
+// ---------------------------------------------------------------------
+Orders Any Status =
+CALCULATE ( [Orders], REMOVEFILTERS ( orders[order_status] ) )
+
+Cancelled Orders =
+CALCULATE (
+    [Orders],
+    REMOVEFILTERS ( orders[order_status] ),
+    orders[order_status] = "Cancelled"
+)
+
+Cancellation Rate = DIVIDE ( [Cancelled Orders], [Orders Any Status] )
+
+// Target line for the "Cancellation rate by month" chart (edit the number).
+Cancellation Target = 0.05
+
+
+// ---------------------------------------------------------------------
+// 5. REPEAT-CUSTOMER RATE (always counts Delivered orders)
+// ---------------------------------------------------------------------
+Active Customers =
+SUMX (
+    VALUES ( customers[customer_id] ),
+    IF (
+        CALCULATE ( COUNTROWS ( order_items ), orders[order_status] = "Delivered" ) > 0,
+        1,
+        0
+    )
+)
+
+Repeat Customers =
+SUMX (
+    VALUES ( customers[customer_id] ),
+    IF (
+        CALCULATE (
+            DISTINCTCOUNT ( order_items[order_id] ),
+            orders[order_status] = "Delivered"
+        ) >= 2,
+        1,
+        0
+    )
+)
+
+Repeat Customer Rate = DIVIDE ( [Repeat Customers], [Active Customers] )
+
+// For the "New vs repeat customers by month" chart (leave Category on All).
+New Customers =
+VAR firstDay = MIN ( Dates[Date] )
+VAR lastDay = MAX ( Dates[Date] )
+RETURN
+    CALCULATE (
+        COUNTROWS ( customers ),
+        FILTER (
+            customers,
+            customers[First Delivered Order] >= firstDay
+                && customers[First Delivered Order] <= lastDay
+        )
+    )
+
+Returning Customers = MAX ( 0, [Active Customers] - [New Customers] )
+
+// For "Customers by number of orders" (axis: customers[Order Group]).
+Customers in Group = COUNTROWS ( customers )
+
+
+// ---------------------------------------------------------------------
+// 6. TIME INTELLIGENCE (needs the Dates table marked as a date table)
+// ---------------------------------------------------------------------
+Revenue Previous Month =
+CALCULATE ( [Revenue], DATEADD ( Dates[Date], -1, MONTH ) )
+
+Revenue MoM % =
+DIVIDE ( [Revenue] - [Revenue Previous Month], [Revenue Previous Month] )
+
+Revenue YTD = TOTALYTD ( [Revenue], Dates[Date] )
+
+Profit YTD = TOTALYTD ( [Profit], Dates[Date] )
+
+Revenue Same Month Last Year =
+CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( Dates[Date] ) )
+
+Revenue YoY % =
+DIVIDE ( [Revenue] - [Revenue Same Month Last Year], [Revenue Same Month Last Year] )

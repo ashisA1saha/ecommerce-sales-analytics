@@ -22,11 +22,18 @@ CREATE TABLE categories (
     category_name VARCHAR(100) UNIQUE
 );
 
+-- price      = current selling price (list price)
+-- cost_price = what one unit costs the business
+-- Profit and margin are always calculated from order_items.unit_price (the price
+-- actually charged at order time) minus products.cost_price:
+--   profit   = quantity * (unit_price - cost_price)
+--   margin pct = profit / revenue
 CREATE TABLE products (
     product_id SERIAL PRIMARY KEY,
     product_name VARCHAR(150) NOT NULL,
     category_id INT REFERENCES categories(category_id),
     price NUMERIC(10,2) CHECK (price >= 0),
+    cost_price NUMERIC(10,2) NOT NULL CHECK (cost_price >= 0),
     stock_quantity INT CHECK (stock_quantity >= 0)
 );
 

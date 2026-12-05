@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard layout v2 - Mockup for approval</title>
+<style>
+  :root { --bg:#f5f6fa; --card:#fff; --text:#1f2430; --muted:#6b7280; --accent:#4f46e5; --line:#e5e7eb; --good:#16a34a; --warn:#d97706; --bad:#dc2626; --new:#0ea5e9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14161c; --card:#1d2029; --text:#e8eaf0; --muted:#9aa1b0; --accent:#818cf8; --line:#2c303c; --good:#4ade80; --warn:#fbbf24; --bad:#f87171; --new:#38bdf8; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,Segoe UI,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  header.top { padding:16px 24px; border-bottom:1px solid var(--line); background:var(--card); }
+  header.top h1 { font-size:18px; margin:0 0 4px; }
+  header.top p { margin:0; font-size:12px; color:var(--muted); }
+  .tabs { display:flex; gap:8px; padding:12px 24px 0; }
+  .tab { background:transparent; color:var(--text); border:1px solid var(--line); border-bottom:none; border-radius:8px 8px 0 0; padding:8px 16px; font-size:13px; cursor:pointer; }
+  .tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .panel { display:none; border-top:1px solid var(--line); }
+  .panel.active { display:block; }
+  .layout { display:flex; min-height:640px; }
+  aside { width:250px; background:var(--card); border-right:1px solid var(--line); padding:18px 14px; font-size:14px; flex-shrink:0; }
+  aside h3 { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:16px 0 6px; }
+  .nav a { display:flex; justify-content:space-between; align-items:center; padding:7px 8px; border-radius:6px; cursor:pointer; margin-bottom:2px; }
+  .nav a.active { background:var(--accent); color:#fff; }
+  .nav a.old { color:var(--muted); }
+  .badge { font-size:10px; background:var(--new); color:#fff; border-radius:999px; padding:1px 7px; }
+  .fake { border:1px solid var(--line); border-radius:6px; padding:6px 8px; margin-bottom:6px; font-size:13px; color:var(--muted); background:var(--bg); }
+  main { flex:1; padding:22px 24px; min-width:0; }
+  main h2 { font-size:20px; margin:0 0 4px; }
+  .caption { font-size:12px; color:var(--muted); margin-bottom:14px; }
+  .view { display:none; }
+  .view.active { display:block; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  .label { color:var(--muted); font-size:12px; }
+  .value { font-size:24px; font-weight:600; margin-top:4px; }
+  .sub { font-size:11px; color:var(--muted); margin-top:2px; }
+  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .head strong { font-size:14px; }
+  button.dl { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:6px 12px; font-size:12px; cursor:default; }
+  .bar { display:flex; align-items:center; gap:10px; margin:6px 0; font-size:13px; }
+  .bar .n { width:140px; flex-shrink:0; }
+  .bar .t { flex:1; background:var(--bg); border-radius:4px; height:16px; }
+  .bar .f { height:16px; border-radius:4px; background:var(--accent); }
+  .bar .f.good { background:var(--good); }
+  .bar .f.warn { background:var(--warn); }
+  .bar .f.bad { background:var(--bad); }
+  .bar .v { width:60px; text-align:right; color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); }
+  td.num, th.num { text-align:right; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .note { font-size:12px; color:var(--muted); border-left:3px solid var(--new); padding:4px 10px; margin:0 0 14px; }
+  .spark { display:flex; align-items:flex-end; gap:6px; height:90px; }
+  .spark div { flex:1; background:var(--accent); border-radius:3px 3px 0 0; position:relative; }
+  .spark div span { position:absolute; bottom:-18px; left:0; right:0; text-align:center; font-size:10px; color:var(--muted); }
+  .spark.red div { background:var(--bad); }
+  /* Power BI wireframes */
+  .pbi { padding:20px 24px; }
+  .pages { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .pg { border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:6px; padding:6px 12px; font-size:12px; cursor:pointer; }
+  .pg.active { border-color:var(--accent); color:var(--accent); font-weight:600; }
+  .canvas { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; max-width:1100px; }
+  .slicers { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .slicer { border:1px dashed var(--line); border-radius:6px; padding:6px 12px; font-size:12px; color:var(--muted); }
+  .grid { display:grid; gap:10px; }
+  .g5 { grid-template-columns:repeat(5,1fr); }
+  .g3 { grid-template-columns:repeat(3,1fr); }
+  .g2 { grid-template-columns:2fr 1fr; }
+  .g2e { grid-template-columns:1fr 1fr; }
+  .box { border:1px solid var(--line); border-radius:8px; padding:10px; font-size:12px; background:var(--bg); min-height:70px; }
+  .box b { display:block; margin-bottom:4px; font-size:12px; }
+  .box.tall { min-height:150px; }
+  .box small { color:var(--muted); display:block; }
+  .pbinote { font-size:12px; color:var(--muted); margin-top:10px; }
+  @media (max-width:800px) { .layout { flex-direction:column; } aside { width:auto; } .two, .g5, .g3, .g2, .g2e { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Dashboard layout v2 (mockup for approval)</h1>
+  <p>All figures are illustrative placeholders, not real data. New items are marked <span class="badge">NEW</span>. Nothing has been built yet.</p>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-panel="st">A. Streamlit dashboard</button>
+  <button class="tab" data-panel="pb">B. Power BI report</button>
+</div>
+
+<!-- ============================ A. STREAMLIT ============================ -->
+<section class="panel active" id="st">
+<div class="layout">
+  <aside>
+    <strong>Module</strong>
+    <div class="nav" id="nav">
+      <a data-view="v-overview" class="active">Overview <span class="badge">UPDATED</span></a>
+      <a class="old">Sales Analytics</a>
+      <a class="old">Product Analytics</a>
+      <a class="old">Customer Analytics</a>
+      <a class="old">Category Analytics</a>
+      <a data-view="v-profit">Profit Analytics <span class="badge">NEW</span></a>
+      <a data-view="v-behaviour">Customer Behaviour <span class="badge">NEW</span></a>
+    </div>
+    <h3>Filters (unchanged)</h3>
+    <div class="fake">Date range: 2025-01-01 to 2026-11-30</div>
+    <div class="fake">Order status: Delivered</div>
+    <div class="fake">Category: all 5</div>
+    <div class="fake">City: all</div>
+    <div class="fake">Reset filters / Refresh data</div>
+    <p class="sub">Grey modules stay exactly as they are today. Click the three coloured ones to preview.</p>
+  </aside>
+
+  <main>
+    <!-- OVERVIEW -->
+    <div class="view active" id="v-overview">
+      <h2>Overview</h2>
+      <div class="caption">Showing 2025-01-01 to 2026-11-30 | Status: Delivered | Categories: 5/5 | Cities: 12/12</div>
+      <div class="kpis">
+        <div class="card"><div class="label">Revenue</div><div class="value">₹48,20,000</div></div>
+        <div class="card"><div class="label">Profit <span class="badge">NEW</span></div><div class="value">₹12,05,000</div></div>
+        <div class="card"><div class="label">Margin % <span class="badge">NEW</span></div><div class="value">25.0%</div></div>
+        <div class="card"><div class="label">Orders</div><div class="value">4,210</div></div>
+        <div class="card"><div class="label">Customers (with orders)</div><div class="value">1,134</div></div>
+        <div class="card"><div class="label">Products sold</div><div class="value">40</div></div>
+      </div>
+      <div class="card">
+        <div class="head"><strong>Order status (all statuses, other filters applied)</strong><button class="dl">Download CSV</button></div>
+        <div class="bar"><span class="n">Delivered</span><span class="t"><span class="f good" style="width:70%;display:block"></span></span><span class="v">4,210</span></div>
+        <div class="bar"><span class="n">Pending</span><span class="t"><span class="f warn" style="width:20%;display:block"></span></span><span class="v">1,190</span></div>
+        <div class="bar"><span class="n">Cancelled</span><span class="t"><span class="f bad" style="width:10%;display:block"></span></span><span class="v">600</span></div>
+      </div>
+    </div>
+
+    <!-- PROFIT -->
+    <div class="view" id="v-profit">
+      <h2>Profit Analytics <span class="badge">NEW</span></h2>
+      <div class="caption">Profit = quantity x (unit price at order time - product cost price). Margin % = profit / revenue. Same filters as every module.</div>
+      <div class="kpis">
+        <div class="card"><div class="label">Revenue</div><div class="value">₹48,20,000</div></div>
+        <div class="card"><div class="label">Cost of goods</div><div class="value">₹36,15,000</div></div>
+        <div class="card"><div class="label">Profit</div><div class="value">₹12,05,000</div></div>
+        <div class="card"><div class="label">Overall margin</div><div class="value">25.0%</div></div>
+      </div>
+      <div class="two">
+        <div class="card">
+          <div class="head"><strong>Margin % by category</strong><button class="dl">Download CSV</button></div>
+          <div class="bar"><span class="n">Books</span><span class="t"><span class="f good" style="width:84%;display:block"></span></span><span class="v">42%</span></div>
+          <div class="bar"><span class="n">Stationery</span><span class="t"><span class="f good" style="width:76%;display:block"></span></span><span class="v">38%</span></div>
+          <div class="bar"><span class="n">Home and Kitchen</span><span class="t"><span class="f" style="width:62%;display:block"></span></span><span class="v">31%</span></div>
+          <div class="bar"><span class="n">Fashion</span><span class="t"><span class="f warn" style="width:54%;display:block"></span></span><span class="v">27%</span></div>
+          <div class="bar"><span class="n">Electronics</span><span class="t"><span class="f bad" style="width:36%;display:block"></span></span><span class="v">18%</span></div>
+        </div>
+        <div class="card">
+          <div class="head"><strong>Category profit table</strong><button class="dl">Download CSV</button></div>
+          <table>
+            <tr><th>Category</th><th class="num">Revenue</th><th class="num">Profit</th><th class="num">Margin</th></tr>
+            <tr><td>Electronics</td><td class="num">₹18,40,000</td><td class="num">₹3,31,000</td><td class="num">18%</td></tr>
+            <tr><td>Fashion</td><td class="num">₹11,60,000</td><td class="num">₹3,13,000</td><td class="num">27%</td></tr>
+            <tr><td>Books</td><td class="num">₹6,20,000</td><td class="num">₹2,60,000</td><td class="num">42%</td></tr>
+          </table>
+          <div class="sub">Illustrative: three of five rows shown</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="head"><strong>Margin by product</strong><button class="dl">Download CSV</button></div>
+        <table>
+          <tr><th>Product</th><th>Category</th><th class="num">Units</th><th class="num">Revenue</th><th class="num">Profit</th><th class="num">Margin</th></tr>
+          <tr><td>SQL Cookbook</td><td>Books</td><td class="num">310</td><td class="num">₹2,47,690</td><td class="num">₹1,12,000</td><td class="num">45%</td></tr>
+          <tr><td>Gel Pen Set</td><td>Stationery</td><td class="num">890</td><td class="num">₹1,32,610</td><td class="num">₹58,000</td><td class="num">44%</td></tr>
+          <tr><td>Running Shoes</td><td>Fashion</td><td class="num">120</td><td class="num">₹2,99,880</td><td class="num">₹70,000</td><td class="num">23%</td></tr>
+          <tr><td>Bluetooth Speaker</td><td>Electronics</td><td class="num">210</td><td class="num">₹4,19,790</td><td class="num">₹55,000</td><td class="num">13%</td></tr>
+        </table>
+        <div class="sub">Sorted by margin, highest first. A selector lets you switch to "lowest margin first" and set how many rows to show (5, 10, all).</div>
+      </div>
+    </div>
+
+    <!-- CUSTOMER BEHAVIOUR -->
+    <div class="view" id="v-behaviour">
+      <h2>Customer Behaviour <span class="badge">NEW</span></h2>
+      <div class="caption">Same filters as every module, except the cancellation rate, which always looks at all statuses (like the Order status table).</div>
+      <div class="kpis">
+        <div class="card"><div class="label">Repeat-customer rate</div><div class="value">38.0%</div><div class="sub">customers with 2+ delivered orders / customers with 1+</div></div>
+        <div class="card"><div class="label">Average order value</div><div class="value">₹1,145</div><div class="sub">revenue / delivered orders</div></div>
+        <div class="card"><div class="label">Cancellation rate</div><div class="value">10.0%</div><div class="sub">cancelled / all orders</div></div>
+        <div class="card"><div class="label">Customers</div><div class="value">1,134</div></div>
+      </div>
+      <p class="note">Below the KPI row: two charts side by side, then one table. Each has its own Download CSV button, like the other modules.</p>
+      <div class="two">
+        <div class="card">
+          <div class="head"><strong>Cancellation rate by month</strong><button class="dl">Download CSV</button></div>
+          <div class="spark red" style="margin-bottom:22px">
+            <div style="height:55%"><span>Jan</span></div><div style="height:62%"><span>Feb</span></div><div style="height:48%"><span>Mar</span></div>
+            <div style="height:70%"><span>Apr</span></div><div style="height:52%"><span>May</span></div><div style="height:45%"><span>Jun</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="head"><strong>Customers by number of orders</strong><button class="dl">Download CSV</button></div>
+          <div class="bar"><span class="n">1 order</span><span class="t"><span class="f" style="width:62%;display:block"></span></span><span class="v">703</span></div>
+          <div class="bar"><span class="n">2 orders</span><span class="t"><span class="f" style="width:24%;display:block"></span></span><span class="v">272</span></div>
+          <div class="bar"><span class="n">3 or more</span><span class="t"><span class="f" style="width:14%;display:block"></span></span><span class="v">159</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="head"><strong>Monthly customer behaviour</strong><button class="dl">Download CSV</button></div>
+        <table>
+          <tr><th>Month</th><th class="num">Orders</th><th class="num">Average order value</th><th class="num">Cancellation rate</th></tr>
+          <tr><td>Jan 2025</td><td class="num">210</td><td class="num">₹1,090</td><td class="num">11.0%</td></tr>
+          <tr><td>Feb 2025</td><td class="num">225</td><td class="num">₹1,120</td><td class="num">9.8%</td></tr>
+          <tr><td>Mar 2025</td><td class="num">240</td><td class="num">₹1,150</td><td class="num">9.2%</td></tr>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+</section>
+
+<!-- ============================ B. POWER BI ============================ -->
+<section class="panel" id="pb">
+<div class="pbi">
+  <div class="pages" id="pages">
+    <button class="pg active" data-pg="p1">Page 1: Executive Overview</button>
+    <button class="pg" data-pg="p2">Page 2: Profitability</button>
+    <button class="pg" data-pg="p3">Page 3: Customers</button>
+    <button class="pg" data-pg="p4">Page 4: Products and Cities</button>
+  </div>
+  <p class="pinote" style="font-size:12px;color:var(--muted);margin:0 0 10px">Wireframes for a 16:9 canvas (1280 x 720). The same four slicers sit in the top strip of every page and are synced across pages.</p>
+
+  <div class="canvas pgview" id="p1">
+    <div class="slicers"><span class="slicer">Date range (between slicer)</span><span class="slicer">Order status</span><span class="slicer">Category</span><span class="slicer">City</span></div>
+    <div class="grid g5" style="margin-bottom:10px">
+      <div class="box"><b>Revenue</b><small>Card</small></div><div class="box"><b>Profit</b><small>Card</small></div>
+      <div class="box"><b>Margin %</b><small>Card</small></div><div class="box"><b>Orders</b><small>Card</small></div><div class="box"><b>Average order value</b><small>Card</small></div>
+    </div>
+    <div class="grid g2" style="margin-bottom:10px">
+      <div class="box tall"><b>Monthly revenue and profit</b><small>Line and clustered column chart, month on the X axis</small></div>
+      <div class="box tall"><b>Revenue by category</b><small>Donut chart</small></div>
+    </div>
+    <div class="grid g2e"><div class="box"><b>Order status mix</b><small>100% stacked bar</small></div><div class="box"><b>Top 5 products by revenue</b><small>Bar chart</small></div></div>
+  </div>
+
+  <div class="canvas pgview" id="p2" style="display:none">
+    <div class="slicers"><span class="slicer">Date range</span><span class="slicer">Order status</span><span class="slicer">Category</span><span class="slicer">City</span></div>
+    <div class="grid g3" style="margin-bottom:10px">
+      <div class="box"><b>Profit</b><small>Card</small></div><div class="box"><b>Margin %</b><small>Card</small></div><div class="box"><b>Cost of goods</b><small>Card</small></div>
+    </div>
+    <div class="grid g2e" style="margin-bottom:10px">
+      <div class="box tall"><b>Margin % by category</b><small>Bar chart, sorted high to low</small></div>
+      <div class="box tall"><b>Revenue vs margin % by product</b><small>Scatter chart, one dot per product, bubble size = units</small></div>
+    </div>
+    <div class="box"><b>Product profit table</b><small>Table: product, category, units, revenue, profit, margin %. Data bars on profit, red-to-green colour scale on margin %. Click a row to cross-filter the page.</small></div>
+  </div>
+
+  <div class="canvas pgview" id="p3" style="display:none">
+    <div class="slicers"><span class="slicer">Date range</span><span class="slicer">Order status</span><span class="slicer">Category</span><span class="slicer">City</span></div>
+    <div class="grid g3" style="margin-bottom:10px">
+      <div class="box"><b>Repeat-customer rate</b><small>Card</small></div><div class="box"><b>Average order value</b><small>Card</small></div><div class="box"><b>Cancellation rate</b><small>Card</small></div>
+    </div>
+    <div class="grid g2e" style="margin-bottom:10px">
+      <div class="box tall"><b>New vs repeat customers by month</b><small>Stacked column chart</small></div>
+      <div class="box tall"><b>Cancellation rate by month</b><small>Line chart with a target line</small></div>
+    </div>
+    <div class="grid g2e"><div class="box"><b>Customers by number of orders</b><small>Column chart: 1, 2, 3 or more</small></div><div class="box"><b>Top 10 customers by spend</b><small>Table</small></div></div>
+  </div>
+
+  <div class="canvas pgview" id="p4" style="display:none">
+    <div class="slicers"><span class="slicer">Date range</span><span class="slicer">Order status</span><span class="slicer">Category</span><span class="slicer">City</span></div>
+    <div class="grid g2e" style="margin-bottom:10px">
+      <div class="box tall"><b>Revenue and profit by city</b><small>Clustered bar chart (no map, so no geocoding setup is needed)</small></div>
+      <div class="box tall"><b>Units sold by product</b><small>Treemap grouped by category</small></div>
+    </div>
+    <div class="box"><b>Order detail (drill-through target)</b><small>Right-click a product or city on any page and choose Drill through to see order id, date, customer, status, revenue and profit.</small></div>
+  </div>
+
+  <p class="pbinote">Page order follows how a manager reads it: headline numbers, then profit, then customers, then detail. The connection steps and DAX measures are written after you approve this layout.</p>
+</div>
+</section>
+
+<script>
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('active'); });
+      document.querySelectorAll('.panel').forEach(function(x){ x.classList.remove('active'); });
+      t.classList.add('active');
+      document.getElementById(t.dataset.panel).classList.add('active');
+    });
+  });
+  document.querySelectorAll('#nav a[data-view]').forEach(function(a){
+    a.addEventListener('click', function(){
+      document.querySelectorAll('#nav a').forEach(function(x){ x.classList.remove('active'); });
+      document.querySelectorAll('.view').forEach(function(x){ x.classList.remove('active'); });
+      a.classList.add('active');
+      document.getElementById(a.dataset.view).classList.add('active');
+    });
+  });
+  document.querySelectorAll('.pg').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('.pg').forEach(function(x){ x.classList.remove('active'); });
+      document.querySelectorAll('.pgview').forEach(function(x){ x.style.display = 'none'; });
+      b.classList.add('active');
+      document.getElementById(b.dataset.pg).style.display = 'block';
+    });
+  });
+</script>
+</body>
+</html>

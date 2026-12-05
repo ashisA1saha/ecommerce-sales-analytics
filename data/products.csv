@@ -1,16 +1,45 @@
-product_id,product_name,category_id,price,stock_quantity
-1,Wireless Mouse,1,799.00,120
-2,USB-C Cable,1,299.00,300
-3,Bluetooth Speaker,1,1999.00,60
-4,Power Bank 10000mAh,1,1499.00,80
-5,Desk Lamp,2,899.00,70
-6,Water Bottle,2,399.00,200
-7,Non-stick Pan,2,1199.00,50
-8,Notebook Pack,3,249.00,400
-9,Gel Pen Set,3,149.00,500
-10,Cotton T-Shirt,4,599.00,150
-11,Running Shoes,4,2499.00,40
-12,Denim Jacket,4,2199.00,35
-13,Python Crash Course,5,699.00,90
-14,SQL Cookbook,5,799.00,75
-15,Data Engineering Basics,5,999.00,60
+product_id,product_name,category_id,price,cost_price,stock_quantity
+1,Wireless Mouse,1,799.00,658.00,42
+2,USB-C Cable,1,299.00,242.00,155
+3,Bluetooth Speaker,1,1999.00,1746.00,407
+4,Power Bank 10000mAh,1,1499.00,1331.00,409
+5,Desk Lamp,2,899.00,551.00,74
+6,Water Bottle,2,399.00,259.00,46
+7,Non-stick Pan,2,1199.00,859.00,141
+8,Notebook Pack,3,249.00,147.00,338
+9,Gel Pen Set,3,149.00,92.00,131
+10,Cotton T-Shirt,4,599.00,395.00,389
+11,Running Shoes,4,2499.00,1709.00,142
+12,Denim Jacket,4,2199.00,1533.00,172
+13,Python Crash Course,5,699.00,379.00,33
+14,SQL Cookbook,5,799.00,439.00,111
+15,Data Engineering Basics,5,999.00,556.00,204
+16,Wireless Earbuds,1,2499.00,2166.00,140
+17,Smart Watch,1,3999.00,3140.00,202
+18,Phone Stand,1,349.00,310.00,224
+19,Laptop Sleeve,1,899.00,799.00,463
+20,Steel Tiffin Box,2,649.00,440.00,165
+21,Electric Kettle,2,1299.00,809.00,403
+22,Cotton Bedsheet,2,1099.00,731.00,93
+23,Coffee Mug Set,2,549.00,331.00,223
+24,Storage Containers,2,799.00,568.00,180
+25,Sticky Notes,3,129.00,67.00,346
+26,Highlighter Pack,3,199.00,102.00,215
+27,A5 Planner,3,449.00,247.00,390
+28,Geometry Box,3,179.00,109.00,368
+29,Marker Set,3,349.00,207.00,178
+30,Desk Organiser,3,599.00,301.00,467
+31,Leather Wallet,4,799.00,581.00,81
+32,Sports Socks 3-Pack,4,299.00,211.00,262
+33,Formal Shirt,4,1299.00,872.00,216
+34,Canvas Backpack,4,1499.00,1105.00,211
+35,Sunglasses,4,999.00,730.00,166
+36,Learning Pandas,5,899.00,500.00,379
+37,Practical Statistics,5,1099.00,618.00,341
+38,Business Analytics Handbook,5,849.00,479.00,303
+39,Dashboard Design Guide,5,749.00,414.00,113
+40,PostgreSQL Internals Explained,5,1299.00,759.00,168
+41,Mystery Gadget,1,999.00,,10
+42,Pricing Error Item,3,-50.00,20.00,15
+43,Unknown Category Item,99,499.00,250.00,20
+44,Ghost Item,2,699.00,400.00,

@@ -237,6 +237,194 @@ def monthly_orders(filters=None):
     return _month_to_datetime(df)
 
 
+# ---- Profit and customer-behaviour queries ----
+# Profit is always quantity * (unit_price - cost_price), where unit_price is the
+# price charged at order time (order_items), not the current list price.
+# margin_pct = 100 * profit / revenue (NULL when revenue is 0).
+
+PROFIT = "SUM(oi.quantity * (oi.unit_price - p.cost_price))"
+
+
+def profit_summary(filters=None):
+    """One row: revenue, profit and margin_pct for the filtered orders."""
+    where, params, lp = build_where(filters, extra=("p.product_id IS NOT NULL",))
+    return _run(
+        f"""
+        SELECT COALESCE({REVENUE}, 0) AS revenue,
+               COALESCE({PROFIT}, 0)  AS profit,
+               ROUND(100.0 * {PROFIT} / NULLIF({REVENUE}, 0), 2) AS margin_pct
+        {BASE_FROM} {where}
+        """,
+        params,
+        lp,
+    )
+
+
+def profit_by_product(filters=None, limit=None):
+    """Profit and margin per product, most profitable first."""
+    where, params, lp = build_where(filters, extra=("p.product_id IS NOT NULL",))
+    limit_sql = f"LIMIT {int(limit)}" if limit else ""
+    return _run(
+        f"""
+        SELECT p.product_name,
+               cat.category_name,
+               SUM(oi.quantity) AS units_sold,
+               {REVENUE} AS revenue,
+               {PROFIT} AS profit,
+               ROUND(100.0 * {PROFIT} / NULLIF({REVENUE}, 0), 2) AS margin_pct
+        {BASE_FROM} {where}
+        GROUP BY p.product_id, p.product_name, cat.category_name
+        ORDER BY profit DESC
+        {limit_sql}
+        """,
+        params,
+        lp,
+    )
+
+
+def profit_by_category(filters=None):
+    """Profit and margin per category, most profitable first."""
+    where, params, lp = build_where(filters, extra=("cat.category_id IS NOT NULL",))
+    return _run(
+        f"""
+        SELECT cat.category_name,
+               SUM(oi.quantity) AS units_sold,
+               {REVENUE} AS revenue,
+               {PROFIT} AS profit,
+               ROUND(100.0 * {PROFIT} / NULLIF({REVENUE}, 0), 2) AS margin_pct
+        {BASE_FROM} {where}
+        GROUP BY cat.category_name
+        ORDER BY profit DESC
+        """,
+        params,
+        lp,
+    )
+
+
+def average_order_value(filters=None):
+    """Revenue divided by the number of orders that have items."""
+    where, params, lp = build_where(filters, extra=("oi.order_item_id IS NOT NULL",))
+    return _run(
+        f"""
+        SELECT COALESCE({REVENUE}, 0) AS revenue,
+               COUNT(DISTINCT o.order_id) AS orders,
+               ROUND({REVENUE} / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS avg_order_value
+        {BASE_FROM} {where}
+        """,
+        params,
+        lp,
+    )
+
+
+def repeat_customer_rate(filters=None):
+    """Customers with 2+ Delivered orders / customers with 1+ Delivered orders.
+
+    The status filter is ignored (the definition fixes it to Delivered); date,
+    category and city filters still apply.
+    """
+    where, params, lp = build_where(
+        filters,
+        ignore_status=True,
+        extra=("o.order_status = 'Delivered'", "o.customer_id IS NOT NULL"),
+    )
+    return _run(
+        f"""
+        SELECT COUNT(*) AS customers,
+               COALESCE(SUM(CASE WHEN t.orders >= 2 THEN 1 ELSE 0 END), 0) AS repeat_customers,
+               ROUND(100.0 * SUM(CASE WHEN t.orders >= 2 THEN 1 ELSE 0 END)
+                     / NULLIF(COUNT(*), 0), 2) AS repeat_rate_pct
+        FROM (
+            SELECT o.customer_id, COUNT(DISTINCT o.order_id) AS orders
+            {BASE_FROM} {where}
+            GROUP BY o.customer_id
+        ) t
+        """,
+        params,
+        lp,
+    )
+
+
+def cancellation_rate(filters=None):
+    """Cancelled orders / all orders. Ignores the status filter, like order_status_counts."""
+    where, params, lp = build_where(filters, ignore_status=True)
+    return _run(
+        f"""
+        SELECT COUNT(DISTINCT o.order_id) AS total_orders,
+               COUNT(DISTINCT CASE WHEN o.order_status = 'Cancelled' THEN o.order_id END) AS cancelled_orders,
+               ROUND(100.0 * COUNT(DISTINCT CASE WHEN o.order_status = 'Cancelled' THEN o.order_id END)
+                     / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS cancellation_rate_pct
+        {BASE_FROM} {where}
+        """,
+        params,
+        lp,
+    )
+
+
+def cancellation_by_month(filters=None):
+    """Cancellation rate per month. Ignores the status filter."""
+    where, params, lp = build_where(filters, ignore_status=True)
+    df = _run(
+        f"""
+        SELECT DATE_TRUNC('month', o.order_date)::date AS month,
+               COUNT(DISTINCT o.order_id) AS total_orders,
+               COUNT(DISTINCT CASE WHEN o.order_status = 'Cancelled' THEN o.order_id END) AS cancelled_orders,
+               ROUND(100.0 * COUNT(DISTINCT CASE WHEN o.order_status = 'Cancelled' THEN o.order_id END)
+                     / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS cancellation_rate_pct
+        {BASE_FROM} {where}
+        GROUP BY 1
+        ORDER BY 1
+        """,
+        params,
+        lp,
+    )
+    return _month_to_datetime(df)
+
+
+def monthly_aov(filters=None):
+    """Revenue, order count and average order value per month (respects the status filter)."""
+    where, params, lp = build_where(filters, extra=("oi.order_item_id IS NOT NULL",))
+    df = _run(
+        f"""
+        SELECT DATE_TRUNC('month', o.order_date)::date AS month,
+               COUNT(DISTINCT o.order_id) AS orders,
+               {REVENUE} AS revenue,
+               ROUND({REVENUE} / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) AS avg_order_value
+        {BASE_FROM} {where}
+        GROUP BY 1
+        ORDER BY 1
+        """,
+        params,
+        lp,
+    )
+    return _month_to_datetime(df)
+
+
+def customers_by_order_count(filters=None):
+    """How many customers placed 1, 2, or 3 or more Delivered orders."""
+    where, params, lp = build_where(
+        filters,
+        ignore_status=True,
+        extra=("o.order_status = 'Delivered'", "o.customer_id IS NOT NULL"),
+    )
+    return _run(
+        f"""
+        SELECT CASE WHEN t.orders >= 3 THEN '3 or more'
+                    WHEN t.orders = 2 THEN '2 orders'
+                    ELSE '1 order' END AS order_group,
+               COUNT(*) AS customers
+        FROM (
+            SELECT o.customer_id, COUNT(DISTINCT o.order_id) AS orders
+            {BASE_FROM} {where}
+            GROUP BY o.customer_id
+        ) t
+        GROUP BY 1
+        ORDER BY 1
+        """,
+        params,
+        lp,
+    )
+
+
 if __name__ == "__main__":
     print("--- Default filters (Delivered only) ---")
     for fn in (
@@ -246,6 +434,15 @@ if __name__ == "__main__":
         top_customers,
         category_revenue,
         order_status_counts,
+        profit_summary,
+        profit_by_category,
+        profit_by_product,
+        average_order_value,
+        repeat_customer_rate,
+        cancellation_rate,
+        cancellation_by_month,
+        monthly_aov,
+        customers_by_order_count,
     ):
         print(f"\n=== {fn.__name__} ===")
         print(fn())
